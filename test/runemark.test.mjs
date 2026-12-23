@@ -74,3 +74,7 @@ test("FIT van de workout-app wordt smidswerk", () => {
   const a = parseFit(buildFit({ startMs: NOW, timer: 1200, laps: [{ startMs: NOW, dur: 40 }], records: [{ ms: NOW, hr: 120 }, { ms: NOW + 1000, hr: null }], avgHr: 120, maxHr: 130 }));
   assert.equal(a.sport, "indoor"); assert.equal(a.sec, 1200); assert.equal(a.start, NOW);
 });
+test("tip na enkel binnentraining is een startip, niet 'je land is weg'", () => {
+  const s = G.newState(NOW, 1); G.apply(s, act([], "indoor"), NOW); assert.equal(G.tip(s, NOW).id, "start");
+  G.apply(s, act(line(1)), NOW); s.cells = {}; assert.equal(G.tip(s, NOW).id, "again");
+});

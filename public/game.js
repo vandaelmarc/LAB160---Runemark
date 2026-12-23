@@ -260,7 +260,7 @@ export function resume(s, now) {
 export function tip(s, now) {
   const me = own(s, "me"), week = s.acts.filter(a => now - a.at < 7 * DAY);
   if (s.pause) return { id: "pause" };
-  if (!s.acts.length) return { id: "start" };
+  if (!me.length && !s.acts.some(a => a.cls === "raid")) return { id: "start" };
   if (week.length >= 6) return { id: "rest" };
   if (!me.length) return { id: "again" };
   const soon = me.filter(c => daysLeft(s, c, now) <= 7).length;
