@@ -11,7 +11,7 @@ const get = k => { try { return localStorage.getItem(k); } catch { return null; 
 const put = (k, v) => { try { localStorage.setItem(k, v); return true; } catch { return false; } };
 
 let lang = LANGS.includes(get("lab160.lang")) ? get("lab160.lang") : LANGS.includes(navigator.language.slice(0, 2)) ? navigator.language.slice(0, 2) : "nl";
-let real = load(), S = real, demo = false, sel = null, fresh = [], noBase = false;
+let real = load(), S = real, demo = false, sel = null, fresh = [], noBase = false, noGl = false, tries = 0, retry = 0;
 const t = (k, v) => fill(k.split(".").reduce((o, p) => o[p], T[lang]), v);
 const now = () => Date.now();
 const fmt = (n, d = 0) => n.toLocaleString(lang, { maximumFractionDigits: d, minimumFractionDigits: d });
@@ -25,11 +25,12 @@ const text = (id, cls, size, min, max) => ({ id, type: "symbol", source: "osm", 
   layout: { "text-field": ["get", "name"], "text-font": ["Noto Sans Regular"], "text-size": size }, paint: { "text-color": "#d5e8ec", "text-halo-color": "#0a1d21", "text-halo-width": 1.6 } });
 const road = (id, cls, color, w, min) => ({ id, type: "line", source: "osm", "source-layer": "transportation", minzoom: min, filter: ["match", ["get", "class"], cls, true, false], layout: { "line-cap": "round", "line-join": "round" },
   paint: { "line-color": color, "line-width": ["interpolate", ["exponential", 1.5], ["zoom"], 9, w * .3, 13, w, 17, w * 6] } });
+const TILES = "https://tiles.openfreemap.org/planet";
 const empty = { type: "FeatureCollection", features: [] };
 const style = {
   version: 8, glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
   sources: {
-    osm: { type: "vector", url: "https://tiles.openfreemap.org/planet", attribution: '<a href="https://openfreemap.org">OpenFreeMap</a> © OpenMapTiles, © OpenStreetMap' },
+    osm: { type: "vector", url: TILES, attribution: '<a href="https://openfreemap.org">OpenFreeMap</a> © OpenMapTiles, © OpenStreetMap' },
     cells: { type: "geojson", data: empty }, edge: { type: "geojson", data: empty }, fog: { type: "geojson", data: empty }, forts: { type: "geojson", data: empty }, sel: { type: "geojson", data: empty }
   },
   layers: [
@@ -55,10 +56,16 @@ try {
   map.touchZoomRotate.disableRotation();
   map.addControl(new maplibregl.AttributionControl({ compact: true }), "bottom-right");
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
-  map.on("error", e => { if (e.sourceId === "osm" && !noBase) { noBase = true; note(); } });
+  // achtergrondkaart: na een storing opnieuw proberen, en de melding weghalen zodra er tegels binnenkomen
+  map.on("error", e => {
+    if (e.sourceId !== "osm" || retry) return;
+    if (!noBase) { noBase = true; note(); }
+    retry = setTimeout(() => { retry = 0; tries++; map.getSource("osm").setUrl(TILES); }, Math.min(60, 3 * 2 ** tries) * 1000);
+  });
+  map.on("sourcedata", e => { if (e.sourceId === "osm" && e.tile && e.tile.state === "loaded" && (noBase || retry)) { clearTimeout(retry); retry = tries = 0; noBase = false; note(); } });
   map.on("click", e => { const c = latLngToCell(e.lngLat.lat, e.lngLat.lng, G.RES); sel = sel === c ? null : c; tile(); });
   map.on("style.load", () => { for (const n of [1, 2, 3]) map.addImage("fort" + n, fortIcon(n), { pixelRatio: 2 }); ready = true; paint(); frame(false); });
-} catch { noBase = true; }
+} catch { noGl = true; }
 
 function fortIcon(n) { // toren met evenveel ramen als het niveau
   const c = document.createElement("canvas"); c.width = c.height = 96; const x = c.getContext("2d");
@@ -153,7 +160,7 @@ function render() {
   note(); tile(); paint();
 }
 function note() {
-  const h = demo ? `${t("demoOn")} <button class="btn" data-a="leave">${t("demoOff")}</button>` : S.pause ? `${t("paused")} <button class="btn" data-a="pause">${t("resume")}</button>` : noBase ? t("nomap") : "";
+  const h = noGl ? t("nogl") : demo ? `${t("demoOn")} <button class="btn" data-a="leave">${t("demoOff")}</button>` : S.pause ? `${t("paused")} <button class="btn" data-a="pause">${t("resume")}</button>` : noBase ? t("nomap") : "";
   $("note").hidden = !h; $("note").innerHTML = h;
 }
 function tile() {
