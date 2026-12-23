@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>Runemark · LAB160</title>
+<meta name="description" content="Verover je buurt door te lopen, te fietsen en binnen te trainen. Zonder account, alles blijft op je toestel.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a1d21">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="stylesheet" href="vendor/maplibre-gl.css">
+<style>
+@font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(vendor/inter.woff2) format("woff2")}
+@font-face{font-family:Inter;font-style:italic;font-weight:100 900;font-display:swap;src:url(vendor/inter-italic.woff2) format("woff2")}
+:root{--ink:#0a1d21;--mute:#587077;--cy:#19b9d3;--cyd:#0b7285;--line:#d6e4e8;--fr:#ffb020;--br:#f2476a}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:var(--ink)}
+body{font:16px/1.5 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:var(--ink)}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--cy);outline-offset:2px}
+#map{position:fixed;inset:0 0 0 440px;background:#0d2830}
+.panel{position:fixed;inset:0 auto 0 0;width:440px;overflow-y:auto;background:#fff;z-index:2;padding:20px 26px 40px;box-shadow:0 0 60px #0008}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:26px}
+.brand{display:flex;align-items:center;gap:11px;font-weight:750;font-size:17px;letter-spacing:-.01em;line-height:1.15;color:inherit;text-decoration:none}
+.brand img{width:44px;height:44px;border-radius:13px}.brand small{display:block;font-weight:600;font-size:12.500px;color:var(--mute);letter-spacing:0}
+.lang{display:flex;background:#e9f1f3;border-radius:99px;padding:3px}
+.lang button{border:0;background:none;color:var(--mute);padding:7px 9px;border-radius:99px;font-size:12.500px;font-weight:700}
+.lang button[aria-pressed=true]{background:var(--ink);color:#fff}
+h1{font-size:46px;line-height:1;font-weight:900;font-style:italic;letter-spacing:-.04em;margin:0;text-wrap:balance}
+.big{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}.big b{font-size:78px;line-height:.9;font-weight:900;font-style:italic;letter-spacing:-.05em}
+.big span{font-size:19px;font-weight:750;letter-spacing:-.01em}.big i{font-style:normal;color:var(--mute);font-weight:500}
+.lead{margin:12px 0 0;color:var(--mute);font-size:17px}
+.bar{display:flex;gap:3px;height:16px;margin:18px 0 8px}.bar i{border-radius:4px;min-width:4px;transition:flex-grow .6s}
+.legend{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}.legend span{display:flex;align-items:center;gap:7px}.legend b{font-weight:800}
+.hx{width:13px;height:15px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);flex:none}
+.c-me{background:var(--cy)}.c-fr{background:var(--fr)}.c-br{background:var(--br)}
+.claire{display:flex;gap:14px;margin:24px 0;align-items:flex-start}.claire img{width:66px;height:66px;border-radius:50%;flex:none}
+.claire p{margin:0;font-size:16px;line-height:1.45}.claire p+p{margin-top:8px}.claire .tip{font-weight:700}
+.cta{display:block;width:100%;border:0;border-radius:28px;min-height:62px;background:var(--cy);font-size:19px;font-weight:800;letter-spacing:-.01em;text-align:center;text-decoration:none;color:var(--ink)}
+.cta:hover{filter:brightness(1.06)}.help{font-size:14px;color:var(--mute);margin:10px 0 0}
+.btn{border:1.5px solid #b9cdd3;background:#fff;border-radius:99px;padding:10px 18px;font-size:15px;font-weight:700;text-decoration:none;display:inline-block;color:var(--ink)}
+.btn:hover{border-color:var(--ink)}.btn.dark{background:var(--ink);border-color:var(--ink);color:#fff}.btn.red{background:#b3261e;border-color:#b3261e;color:#fff}.btn:disabled{opacity:.45;cursor:default}
+#manual{gap:8px}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+section{border-top:1px solid var(--line);margin-top:26px;padding-top:20px}
+h2{font-size:20px;font-weight:800;letter-spacing:-.02em;margin:0;display:flex;align-items:center;gap:10px}
+.num{font-variant-numeric:tabular-nums}
+input[type=number]{width:60px;border:1.5px solid #b9cdd3;border-radius:14px;padding:9px 10px;font-size:16px;background:#fff}
+label.min{display:flex;gap:7px;align-items:center;font-size:15px;font-weight:600}
+ol.log{list-style:none;margin:12px 0 0;padding:0}ol.log li{display:grid;grid-template-columns:62px 1fr;gap:4px 10px;padding:9px 0;font-size:15px;line-height:1.4}ol.log li+li{border-top:1px solid #e9f1f3}
+ol.log time{color:var(--mute);font-size:14px}
+details{border-top:1px solid var(--line);margin-top:26px;padding-top:6px}details+details{margin-top:12px}
+summary{cursor:pointer;font-weight:800;font-size:20px;letter-spacing:-.02em;padding:12px 0;list-style:none;display:flex;justify-content:space-between}summary::-webkit-details-marker{display:none}
+summary::after{content:"+";color:var(--mute);font-weight:500}details[open] summary::after{content:"–"}
+details ul{margin:0 0 10px;padding-left:20px}details li+li{margin-top:7px}details li{font-size:15px}
+.note{position:absolute;left:16px;right:60px;top:16px;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;background:#fff;border-radius:22px;padding:10px 12px 10px 18px;font-size:15px;font-weight:600;width:fit-content;max-width:calc(100% - 76px)}
+.tile{position:absolute;left:16px;bottom:34px;z-index:2;background:#fff;border-radius:24px;padding:16px 20px 18px;width:300px;max-width:calc(100% - 32px)}
+.tile h3{margin:0 34px 2px 0;font-size:19px;font-weight:800;letter-spacing:-.02em;display:flex;gap:9px;align-items:center}.tile p{margin:2px 0 0;font-size:15px;color:var(--mute)}
+.tile .x{position:absolute;right:10px;top:10px;width:36px;height:36px;border:0;background:none;font-size:22px;line-height:1;border-radius:50%}
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:9;background:var(--ink);color:#fff;border-radius:20px;padding:13px 22px;font-weight:650;max-width:calc(100% - 32px);box-shadow:0 0 0 2px #ffffff30}
+.drop{position:fixed;inset:14px;z-index:8;border:4px dashed var(--cy);border-radius:30px;background:#0a1d21d9;color:#fff;display:grid;place-items:center;font-size:34px;font-weight:900;font-style:italic;pointer-events:none}
+dialog{border:0;border-radius:28px;padding:26px;width:520px;max-width:calc(100% - 24px);max-height:86dvh;color:var(--ink)}dialog::backdrop{background:#0a1d21c0}
+dialog h2{font-size:26px}dialog fieldset{border:0;border-top:1px solid var(--line);margin:16px 0 0;padding:14px 0 0;min-width:0}dialog legend{float:left;width:100%;padding:0;font-weight:700;overflow-wrap:anywhere}
+.seg{display:flex;gap:6px;flex-wrap:wrap;clear:both;padding-top:10px}.seg button{border:1.5px solid #b9cdd3;background:#fff;border-radius:99px;padding:8px 15px;font-size:15px;font-weight:700}.seg button[aria-pressed=true]{background:var(--cy);border-color:var(--cy)}
+.maplibregl-ctrl-attrib{font-size:11px}
+@media(max-width:860px){
+ body{min-height:100%;height:auto}#map{position:sticky;top:0;inset:auto;height:56dvh;width:100%}
+ .panel{position:relative;width:auto;overflow:visible;border-radius:28px 28px 0 0;margin-top:-26px;padding:18px 20px calc(40px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px #0007}
+ h1{font-size:40px}.big b{font-size:66px}header{margin-bottom:20px}.tile{bottom:44px;left:12px}.note{left:12px;top:12px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="map" role="application" aria-label="Runemark">
+ <div class="note" id="note" hidden></div>
+ <div class="tile" id="tile" hidden></div>
+</div>
+<main class="panel">
+ <header>
+  <a class="brand" href="./"><img src="icon.svg" alt=""><span>Runemark<small>LAB160</small></span></a>
+  <div class="lang" id="lang"></div>
+ </header>
+ <div id="head"></div>
+ <div class="claire" aria-live="polite"><img src="claire.jpg" alt="Claire"><div id="say"></div></div>
+ <button class="cta" id="load"></button>
+ <input type="file" id="file" multiple hidden accept=".gpx,.fit,.gz,application/gpx+xml,application/octet-stream">
+ <p class="help" id="formats"></p>
+ <div class="row"><button class="btn" id="demo"></button></div>
+ <section id="forge"></section>
+ <section><h2 id="logh"></h2><ol class="log" id="log"></ol></section>
+ <details id="rules"></details>
+ <details id="settings"></details>
+</main>
+<div class="drop" id="drop" hidden></div>
+<div class="toast" id="toast" role="status" hidden></div>
+<dialog id="dlg"></dialog>
+<script src="vendor/maplibre-gl.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
