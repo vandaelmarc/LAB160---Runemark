@@ -1,5 +1,6 @@
 import * as G from "./game.js";
 import { parseFile, meters } from "./parse.js";
+import * as Strava from "./strava.js";
 import { T, LANGS, fill } from "./i18n.js";
 import { latLngToCell, cellToBoundary, cellToLatLng, cellsToMultiPolygon } from "./vendor/h3.js";
 
@@ -12,13 +13,14 @@ const put = (k, v) => { try { localStorage.setItem(k, v); return true; } catch {
 
 let lang = LANGS.includes(get("lab160.lang")) ? get("lab160.lang") : LANGS.includes(navigator.language.slice(0, 2)) ? navigator.language.slice(0, 2) : "nl";
 let real = load(), S = real, demo = false, sel = null, fresh = [], noBase = false, noGl = false, tries = 0, retry = 0;
+let svId = null, svBusy = false, svAt = 0, svErr = "";
 const t = (k, v) => fill(k.split(".").reduce((o, p) => o[p], T[lang]), v);
 const now = () => Date.now();
 const fmt = (n, d = 0) => n.toLocaleString(lang, { maximumFractionDigits: d, minimumFractionDigits: d });
 
 function valid(s) { return s && s.v === 1 && s.cells && s.seen && Array.isArray(s.acts) && Array.isArray(s.log) && Number.isFinite(s.week) && Number.isFinite(s.stones); }
 function load() { try { const s = JSON.parse(get(KEY)); if (valid(s)) return s; } catch {} return G.newState(Date.now()); }
-function save() { if (!demo && !put(KEY, JSON.stringify(real))) toast(t("full")); }
+function save() { G.scrub(real, now()); if (!demo && !put(KEY, JSON.stringify(real))) toast(t("full")); }
 
 // ---------- kaart ----------
 const text = (id, cls, size, min, max) => ({ id, type: "symbol", source: "osm", "source-layer": "place", minzoom: min, maxzoom: max, filter: ["match", ["get", "class"], cls, true, false],
@@ -133,6 +135,20 @@ function merge(l) {
   for (const e of w) { m.faded += e.faded || 0; m.held += e.held || 0; if (e.lost) for (const o of G.FOES) { m.lost[o] += e.lost[o]; m.feud[o] += e.feud[o]; } }
   return [...l.filter(e => e.k === "act"), m];
 }
+/** Verslag in één of enkele zinnen; veel activiteiten tegelijk worden opgeteld. */
+function report(l) {
+  const a = l.filter(e => e.k === "act"); l = merge(l);
+  if (a.length < 3) return l.slice(0, 4).map(story).join(" ");
+  const sum = k => a.reduce((n, e) => n + e[k], 0), p = [t("say.bulk", { n: a.length })];
+  if (sum("gain")) p.push(t("say.raid", { n: sum("gain") })); if (sum("stones")) p.push(t("say.smith", { n: sum("stones") }));
+  return [...p, ...l.filter(e => e.k !== "act").map(story)].join(" ");
+}
+function strava() {
+  const on = Strava.connected(), el = $("strava");
+  el.hidden = demo || !(svId || on); if (el.hidden) return;
+  el.innerHTML = on ? `<div class="row"><button class="btn" data-a="svget"${svBusy ? " disabled" : ""}>${t(svBusy ? "svBusy" : "svGet")}</button><span class="help" style="margin:0">${svErr ? t(svErr) : svAt ? t("svAt", { x: new Date(svAt).toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit" }) }) : t("svOn")}</span></div>`
+    : `<button class="cta strava" data-a="svon">${t("svConnect")}</button><p class="help">${svErr ? `<b>${t(svErr)}</b> ` : ""}${t("svHelp")}</p>`;
+}
 function tipText() { const x = G.tip(S, now()); return t("tips." + x.id, { n: x.n }); }
 
 // ---------- scherm ----------
@@ -145,19 +161,20 @@ function render() {
      ${n.fr + n.br ? `<div class="bar" role="img" aria-label="${t("power")}">${["me", "fr", "br"].map(o => `<i class="c-${o}" style="flex:${n[o]} 0 0"></i>`).join("")}</div>
      <div class="legend">${["me", "fr", "br"].map(o => `<span><i class="hx c-${o}"></i>${t(o)} <b>${fmt(n[o])}</b></span>`).join("")}</div>` : ""}`;
   const last = fresh.length ? fresh : S.log.slice(0, 1);
-  $("say").innerHTML = `<p>${last.length ? merge(last).slice(0, 3).map(story).join(" ") : t("say.start")}</p><p class="tip">${tipText()}</p>`;
+  $("say").innerHTML = `<p>${last.length ? report(last) : t("say.start")}</p><p class="tip">${tipText()}</p>`;
   $("load").textContent = t("load"); $("formats").textContent = t("formats"); $("drop").textContent = t("drop");
   $("demo").textContent = t("demo"); $("demo").parentNode.hidden = demo || !!any;
   $("forge").innerHTML = `<h2><span class="num">${S.stones}</span> ${fill(T[lang].stones, { n: S.stones })}</h2><p class="help">${t("stonesHelp")}</p>
     <div class="row">${S.stones && n.me ? `<button class="btn dark" data-a="auto">${t("auto")}</button>` : ""}<a class="btn${S.stones ? "" : " dark"}" href="${WORKOUT_APP}">${t("workout")}</a></div>
     <form class="row" id="manual"><label class="min">${t("manual")} <input type="number" id="mins" min="1" max="300" inputmode="numeric" required> ${t("minutes")}</label><button class="btn">${t("add")}</button></form>`;
   $("logh").textContent = t("log");
-  $("log").innerHTML = S.log.slice(0, 12).map(e => `<li><time>${new Date(e.at).toLocaleDateString(lang, { day: "numeric", month: "short" })}</time><span>${e.k === "act" ? `<b>${t(e.sport)}${e.dist && e.cls !== "smith" ? " " + fmt(e.dist / 1000, 1) + " km" : e.cls === "smith" ? " " + Math.round(e.sec / 60) + " min" : ""}.</b> ` : ""}${story(e)}</span></li>`).join("") || `<li style="display:block;color:var(--mute)">${t("noLog")}</li>`;
+  $("log").innerHTML = S.log.slice(0, 12).map(e => `<li><time>${new Date(e.at).toLocaleDateString(lang, { day: "numeric", month: "short" })}</time><span>${e.k === "act" ? `<b>${t(e.sport)}${e.dist && e.cls !== "smith" ? " " + fmt(e.dist / 1000, 1) + " km" : e.cls === "smith" && e.sec ? " " + Math.round(e.sec / 60) + " min" : ""}.</b> ` : ""}${story(e)}${e.sid ? ` <a class="sv" href="https://www.strava.com/activities/${esc(e.sid)}" target="_blank" rel="noopener">View on Strava</a>` : ""}</span></li>`).join("") || `<li style="display:block;color:var(--mute)">${t("noLog")}</li>`;
   $("rules").innerHTML = `<summary>${t("rules")}</summary><ul>${T[lang].rulesList.map(x => `<li>${x}</li>`).join("")}</ul>`;
   $("settings").innerHTML = `<summary>${t("settings")}</summary><div class="row"><button class="btn" data-a="pause">${t(S.pause ? "resume" : "pause")}</button></div><p class="help">${t("pauseHelp")}</p>
     ${demo ? "" : `<div class="row"><button class="btn" data-a="backup">${t("backup")}</button><button class="btn" data-a="restore">${t("restore")}</button></div><p class="help">${t("backupHelp")}</p>
+    ${Strava.connected() ? `<div class="row"><button class="btn" data-a="svoff">${t("svOff")}</button></div>` : ""}
     <div class="row"><button class="btn" data-a="reset">${t("reset")}</button></div>`}<input type="file" id="copy" accept=".json,application/json" hidden>`;
-  note(); tile(); paint();
+  strava(); note(); tile(); paint();
 }
 function note() {
   const h = noGl ? t("nogl") : demo ? `${t("demoOn")} <button class="btn" data-a="leave">${t("demoOff")}</button>` : S.pause ? `${t("paused")} <button class="btn" data-a="pause">${t("resume")}</button>` : noBase ? t("nomap") : "";
@@ -229,6 +246,28 @@ function fromWorkoutApp() {
   return out;
 }
 
+// ---------- Strava ----------
+async function pull() {
+  if (svBusy || demo || S.pause || !Strava.connected()) return;
+  svBusy = true; svErr = ""; strava();
+  try {
+    const { acts, error } = await Strava.fetchNew(new Set(real.sids || []));
+    if (error) svErr = error.status === 429 ? "svLimit" : "svFail";
+    svAt = now();
+    const before = new Set(G.own(real, "me")), out = G.importActs(real, acts, now());
+    if (out.length && !demo) { fresh = out; sel = null; save(); render(); const got = G.own(real, "me").filter(c => !before.has(c)); if (got.length > 3) frame(true, got); }
+    else save();
+  } catch (e) { svErr = e.status === 401 ? "svAgain" : e.status === 429 ? "svLimit" : e.status === 402 || e.status === 403 ? "svDenied" : "svFail"; }
+  svBusy = false; render();
+}
+async function startStrava() {
+  const back = await Strava.finishLogin();
+  if (back === false) svErr = "svNo";
+  svId = await Strava.clientId();
+  // eerst Strava, dan pas de veldslagen: een loopje van vorige week moet nog kunnen verdedigen
+  await pull(); sync(); render();
+}
+
 // ---------- kopie ----------
 function backup() {
   const data = {}; for (const k of [KEY, WORK, "lab160.lang"]) { const v = get(k); if (v != null) data[k] = v; }
@@ -259,10 +298,13 @@ document.addEventListener("click", async e => {
   const l = e.target.closest("[data-l]"); if (l) { lang = l.dataset.l; put("lab160.lang", lang); return render(); }
   const b = e.target.closest("[data-a]"); if (!b) return; const a = b.dataset.a;
   if (a === "leave") leave();
+  if (a === "svon") svId && Strava.login(svId);
+  if (a === "svget") pull();
+  if (a === "svoff") { await Strava.logout(); svAt = 0; svErr = ""; render(); }
   if (a === "shut") { sel = null; tile(); }
   if (a === "build" && G.build(S, sel)) { save(); render(); }
   if (a === "auto") { const p = G.autoBuild(S, now()); save(); render(); if (p.length) { toast(t("built", { n: new Set(p).size })); } }
-  if (a === "pause") { S.pause ? G.resume(S, now()) : G.pause(S, now()); fresh = []; save(); render(); }
+  if (a === "pause") { S.pause ? G.resume(S, now()) : G.pause(S, now()); fresh = []; save(); render(); pull(); }
   if (a === "backup") backup();
   if (a === "restore") $("copy").click();
   if (a === "reset" && await ask(t("resetAsk"), true)) { put(WORK, "[]"); S = real = G.newState(now()); sel = null; fresh = []; save(); render(); }
@@ -280,8 +322,8 @@ addEventListener("dragenter", e => { if (isFile(e)) { depth++; $("drop").hidden 
 addEventListener("dragleave", e => { if (isFile(e) && --depth <= 0) { depth = 0; $("drop").hidden = true; } });
 addEventListener("dragover", e => { if (isFile(e)) e.preventDefault(); });
 addEventListener("drop", e => { if (!isFile(e)) return; e.preventDefault(); depth = 0; $("drop").hidden = true; if (!$("dlg").open) take([...e.dataTransfer.files]); });
-function sync() { fromLink(); if (demo) return; const w = G.catchUp(S, now()).reverse(), q = fromWorkoutApp(); if (w.length || q.length) { fresh = [...q, ...w]; save(); render(); } }
-document.addEventListener("visibilitychange", () => { if (!document.hidden) sync(); });
+function sync() { fromLink(); if (demo || svBusy) return; const w = G.catchUp(S, now()).reverse(), q = fromWorkoutApp(); if (w.length || q.length) { fresh = [...q, ...w]; save(); render(); } }
+document.addEventListener("visibilitychange", () => { if (document.hidden) return; if (Strava.connected() && now() - svAt > 6e5) pull().then(sync); else sync(); });
 addEventListener("hashchange", sync);
 addEventListener("storage", e => { if (e.key === KEY && !demo) { real = S = load(); render(); } else if (e.key === WORK) sync(); });
-render(); sync();
+render(); startStrava();

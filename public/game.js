@@ -9,7 +9,7 @@ export const WEAK = 14, LOST = 30; // dagen
 export const FORT_DAYS = 7, FORT_MAX = 3;
 export const CELL_KM2 = 0.015;
 export const FOES = ["fr", "br"];
-export const CLASS_OF = { run: "raid", walk: "raid", ride: "sail", swim: "sail", row: "sail", indoor: "smith" };
+export const CLASS_OF = { run: "raid", walk: "raid", ride: "sail", swim: "sail", row: "sail", indoor: "smith", other: "smith" };
 
 const near = c => gridDisk(c, 1).filter(x => x !== c);
 const key = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
@@ -92,7 +92,7 @@ function explore(s, cells, wide) {
 // ---------- activiteit verwerken ----------
 export const stonesFor = sec => sec < 300 ? 0 : Math.min(6, Math.max(1, Math.round(sec / 600)));
 export function isDuplicate(s, a) {
-  return !!a.start && s.acts.some(x => Math.abs(x.start - a.start) < 90e3 && Math.abs(x.sec - a.sec) < 120);
+  return !!a.start && s.acts.some(x => Math.abs(x.start - a.start) < 90e3);
 }
 /** Past een activiteit toe op s en geeft een verslag terug. */
 export function apply(s, a, now) {
@@ -106,7 +106,7 @@ export function apply(s, a, now) {
       const inside = enclosed(route, a.pts);
       const take = c => {
         const q = s.cells[c];
-        if (q && q.o === "me") { q.t = now; r.fresh++; return false; }
+        if (q && q.o === "me") { q.t = Math.max(q.t, now); r.fresh++; return false; }
         if (q) r.foe[q.o]++;
         s.cells[c] = { o: "me", t: now, f: 0 }; r.gain++; return true;
       };
@@ -117,7 +117,7 @@ export function apply(s, a, now) {
       const hit = areas(s).filter(x => x.some(c => route.has(c)));
       r.areas = hit.length;
       const list = hit.length > 1 ? hit.flat() : hit.flat().filter(c => route.has(c));
-      for (const c of list) { s.cells[c].t = now; r.fresh++; }
+      for (const c of list) { s.cells[c].t = Math.max(s.cells[c].t, now); r.fresh++; }
       r.seen = explore(s, route, true);
     }
     s.last = [...route][route.size >> 1];
@@ -128,6 +128,32 @@ export function apply(s, a, now) {
   return addLog(s, r);
 }
 function addLog(s, e) { s.log.unshift(e); if (s.log.length > 60) s.log.length = 60; return e; }
+
+// ---------- Strava ----------
+/**
+ * Verwerkt opgehaalde activiteiten op het moment dat ze plaatsvonden, met de veldslagen ertussen.
+ * Zo verdedigt een loopje van vorige week je land ook als je Runemark pas vandaag opent.
+ */
+export function importActs(s, acts, now) {
+  const out = [];
+  s.sids = s.sids || [];
+  for (const a of [...acts].sort((x, y) => x.start - y.start)) {
+    if (s.sids.includes(a.sid)) continue;
+    s.sids.push(a.sid);
+    if (isDuplicate(s, a)) continue;
+    const at = Math.min(now, Math.max(a.start + a.sec * 1000, s.resumed || 0));
+    out.push(...catchUp(s, at));
+    const r = apply(s, a, at); r.sid = a.sid; s.acts[s.acts.length - 1].sid = a.sid; out.push(r);
+  }
+  if (s.sids.length > 400) s.sids.splice(0, s.sids.length - 400);
+  out.push(...catchUp(s, now));
+  s.log.sort((x, y) => y.at - x.at);
+  return out.reverse();
+}
+/** Strava-gegevens (starttijd, duur, afstand) blijven hoogstens 7 dagen staan; het land en de stenen blijven. */
+export function scrub(s, now) {
+  for (const l of [s.acts, s.log]) for (const e of l) if (e.sid && now - e.at > 7 * DAY) { delete e.sid; if ("start" in e) e.start = 0; e.sec = 0; if ("dist" in e) e.dist = 0; }
+}
 
 // ---------- forten ----------
 export function build(s, c) {
@@ -252,7 +278,7 @@ export function resume(s, now) {
   if (!s.pause) return;
   const d = Math.max(0, now - s.pause.from);
   for (const c of own(s, "me")) s.cells[c].t += d;
-  s.pause = null; s.week = weekStart(now);
+  s.pause = null; s.week = weekStart(now); s.resumed = now;
 }
 
 // ---------- mentor ----------

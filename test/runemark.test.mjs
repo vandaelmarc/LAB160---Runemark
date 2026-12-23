@@ -78,3 +78,21 @@ test("tip na enkel binnentraining is een startip, niet 'je land is weg'", () => 
   const s = G.newState(NOW, 1); G.apply(s, act([], "indoor"), NOW); assert.equal(G.tip(s, NOW).id, "start");
   G.apply(s, act(line(1)), NOW); s.cells = {}; assert.equal(G.tip(s, NOW).id, "again");
 });
+test("Strava: sport bepalen, virtueel is binnen", async () => {
+  const { sportOf } = await import("../public/strava.js"); const f = (type, gps = true, trainer = false) => sportOf({ type, gps, trainer });
+  assert.deepEqual([f("TrailRun"), f("Hike"), f("GravelRide"), f("VirtualRide"), f("Run", true, true), f("WeightTraining", false), f("Swim", false), f("Swim"), f("Soccer")], ["run", "walk", "ride", "indoor", "indoor", "indoor", "indoor", "swim", "other"]);
+});
+test("Strava-import: op eigen datum, één keer, en oude gegevens worden gewist", () => {
+  const s = G.newState(NOW, 3), d = n => NOW - n * G.DAY;
+  const acts = [{ ...act(ring(0.8)), start: d(2), sid: "3" }, { ...act(ring(0.5)), start: d(20), sid: "1" }, { ...act([], "indoor"), start: d(9), sid: "2" }];
+  const out = G.importActs(s, acts, NOW); assert.equal(out.filter(e => e.k === "act").length, 3); assert.equal(s.stones, 3);
+  const n = G.counts(s).me; assert.equal(G.importActs(s, acts, NOW).filter(e => e.k === "act").length, 0); assert.equal(G.counts(s).me, n);
+  assert.ok(Math.max(...G.own(s, "me").map(c => s.cells[c].t)) < NOW - G.DAY);
+  G.scrub(s, NOW); assert.equal(s.acts.filter(a => a.start).length, 1); assert.deepEqual(s.sids, ["1", "2", "3"]);
+  assert.ok(G.isDuplicate(s, { start: d(2) + 4000, sec: 1700 }));
+});
+test("een loopje van vorige week verdedigt nog voor de veldslag", () => {
+  const s = G.newState(NOW, 3); G.importActs(s, [{ ...act(ring(0.6)), start: NOW - 1e7, sid: "a" }], NOW);
+  const later = NOW + 34 * G.DAY, keep = structuredClone(s); G.catchUp(keep, later); assert.equal(G.counts(keep).me, 0);
+  G.importActs(s, [{ ...act(ring(0.6)), start: NOW + 25 * G.DAY, sid: "b" }], later); assert.ok(G.counts(s).me > 30);
+});

@@ -2,6 +2,7 @@
 export const LANGS = ["nl", "en", "fr", "de"];
 export const T = {
 nl: {
+ svConnect: "Verbind met Strava", svHelp: "Runemark leest je activiteiten van de laatste 4 weken, en daarna alles wat nieuw is. Alleen lezen, en alleen op dit toestel bewaard.", svGet: "Nu ophalen", svBusy: "Strava ophalen…", svAt: "Strava bijgewerkt om {x}.", svOn: "Verbonden met Strava.", svOff: "Strava loskoppelen", svAgain: "Je Strava-login is verlopen. Verbind opnieuw.", svLimit: "Strava vraagt even geduld. Probeer het over een kwartier opnieuw.", svDenied: "Strava weigert de toegang. Controleer je abonnement en je toestemming.", svFail: "Strava is nu niet bereikbaar. Later probeer ik het opnieuw.", svNo: "Verbinden met Strava is niet gelukt. Vink de toegang tot je activiteiten aan.", other: "Training",
  title: "Verover je buurt.", empty: "Loop een route, laad ze in en het land is van jou.",
  tiles: "vakje|vakjes", me: "Jij", fr: "Franken", br: "Bretoenen", power: "Machtsverhouding",
  load: "Activiteit inladen", formats: "GPX of FIT, ook van Strava, Garmin of Apple. Alles blijft op je toestel.", drop: "Laat los om in te laden",
@@ -20,6 +21,7 @@ nl: {
  reset: "Begin opnieuw", resetAsk: "Je hele rijk verdwijnt. Dit kan niet ongedaan gemaakt worden.", yes: "Ja, doe maar", full: "Opslaan mislukt: de opslag van je browser is vol of geblokkeerd.", nogl: "Deze browser kan de kaart niet tekenen. Zet hardwareversnelling (WebGL) aan of probeer een andere browser.", nomap: "De achtergrondkaart laadt nog niet. Ik probeer het opnieuw, spelen kan gewoon.",
  locate: "Toon mijn rijk",
  say: {
+  bulk: "{n} activiteiten van je verwerkt.",
   start: "Welkom. Ik ben Claire, je mentor. Eén loopje en je hebt je eerste stuk land.",
   raid: "{n} vakje erbij, sterk gelopen.|{n} vakjes erbij, sterk gelopen.", loop: "Je lus leverde er {n} extra op.", foe: "Van de {x} pakte je er {n} af.", fresh: "Geen nieuw land, wel {n} vakje opgefrist.|Geen nieuw land, wel {n} vakjes opgefrist.",
   sail: "Handelsroute gelegd: {a} gebieden verbonden, {n} vakjes weer fris.", scout: "Mooi verkend. Je ziet weer wat verder.", smith: "Goed gesmeed. Je krijgt {n} steen.|Goed gesmeed. Je krijgt {n} stenen.", short: "Korter dan 5 minuten levert nog geen steen op. Wel een begin.",
@@ -40,6 +42,7 @@ nl: {
  }
 },
 en: {
+ svConnect: "Connect with Strava", svHelp: "Runemark reads your activities from the last 4 weeks, and anything new after that. Read-only, and stored on this device only.", svGet: "Fetch now", svBusy: "Fetching from Strava…", svAt: "Strava updated at {x}.", svOn: "Connected to Strava.", svOff: "Disconnect Strava", svAgain: "Your Strava login has expired. Please reconnect.", svLimit: "Strava asks for a little patience. Try again in 15 minutes.", svDenied: "Strava denied access. Check your subscription and permissions.", svFail: "Strava can't be reached right now. I'll try again later.", svNo: "Connecting to Strava didn't work. Tick the box that allows access to your activities.", other: "Training",
  title: "Claim your streets.", empty: "Run a route, load it and the land is yours.",
  tiles: "tile|tiles", me: "You", fr: "Franks", br: "Bretons", power: "Balance of power",
  load: "Load an activity", formats: "GPX or FIT, also from Strava, Garmin or Apple. Everything stays on your device.", drop: "Drop to load",
@@ -58,6 +61,7 @@ en: {
  reset: "Start over", resetAsk: "Your whole realm disappears. This cannot be undone.", yes: "Yes, go ahead", full: "Saving failed: your browser storage is full or blocked.", nogl: "This browser can't draw the map. Turn on hardware acceleration (WebGL) or try another browser.", nomap: "The background map isn't loading yet. Retrying, you can still play.",
  locate: "Show my realm",
  say: {
+  bulk: "{n} of your activities processed.",
   start: "Welcome. I'm Claire, your mentor. One run and you own your first piece of land.",
   raid: "{n} new tile, strong run.|{n} new tiles, strong run.", loop: "Your loop added {n} extra.", foe: "You took {n} from the {x}.", fresh: "No new land, but {n} tile refreshed.|No new land, but {n} tiles refreshed.",
   sail: "Trade route open: {a} areas connected, {n} tiles fresh again.", scout: "Nicely explored. You can see a little further.", smith: "Well forged. You get {n} stone.|Well forged. You get {n} stones.", short: "Under 5 minutes earns no stone yet. Still, it's a start.",
@@ -78,6 +82,7 @@ en: {
  }
 },
 fr: {
+ svConnect: "Se connecter à Strava", svHelp: "Runemark lit tes activités des 4 dernières semaines, puis tout ce qui est nouveau. En lecture seule, et enregistré uniquement sur cet appareil.", svGet: "Récupérer", svBusy: "Récupération de Strava…", svAt: "Strava mis à jour à {x}.", svOn: "Connecté à Strava.", svOff: "Déconnecter Strava", svAgain: "Ta connexion Strava a expiré. Reconnecte-toi.", svLimit: "Strava demande un peu de patience. Réessaie dans un quart d'heure.", svDenied: "Strava refuse l'accès. Vérifie ton abonnement et tes autorisations.", svFail: "Strava est injoignable pour l'instant. Je réessaierai plus tard.", svNo: "La connexion à Strava a échoué. Coche l'accès à tes activités.", other: "Entraînement",
  title: "Conquiers ton quartier.", empty: "Cours un parcours, charge-le et la terre est à toi.",
  tiles: "case|cases", me: "Toi", fr: "Francs", br: "Bretons", power: "Rapport de force",
  load: "Charger une activité", formats: "GPX ou FIT, aussi depuis Strava, Garmin ou Apple. Tout reste sur ton appareil.", drop: "Dépose pour charger",
@@ -96,6 +101,7 @@ fr: {
  reset: "Recommencer", resetAsk: "Tout ton royaume disparaît. C'est irréversible.", yes: "Oui, vas-y", full: "Échec de l'enregistrement : le stockage du navigateur est plein ou bloqué.", nogl: "Ce navigateur ne peut pas dessiner la carte. Active l'accélération matérielle (WebGL) ou essaie un autre navigateur.", nomap: "Le fond de carte ne se charge pas encore. Nouvel essai en cours, tu peux quand même jouer.",
  locate: "Voir mon royaume",
  say: {
+  bulk: "{n} de tes activités traitées.",
   start: "Bienvenue. Je suis Claire, ta mentore. Une sortie et tu possèdes ta première terre.",
   raid: "{n} nouvelle case, belle course.|{n} nouvelles cases, belle course.", loop: "Ta boucle en ajoute {n}.", foe: "Tu en as pris {n} aux {x}.", fresh: "Pas de nouvelle terre, mais {n} case rafraîchie.|Pas de nouvelle terre, mais {n} cases rafraîchies.",
   sail: "Route commerciale ouverte : {a} territoires reliés, {n} cases rafraîchies.", scout: "Belle exploration. Tu vois un peu plus loin.", smith: "Bien forgé. Tu gagnes {n} pierre.|Bien forgé. Tu gagnes {n} pierres.", short: "Moins de 5 minutes ne rapporte pas encore de pierre. C'est un début.",
@@ -116,6 +122,7 @@ fr: {
  }
 },
 de: {
+ svConnect: "Mit Strava verbinden", svHelp: "Runemark liest deine Aktivitäten der letzten 4 Wochen und danach alles Neue. Nur lesend und nur auf diesem Gerät gespeichert.", svGet: "Jetzt abrufen", svBusy: "Strava wird abgerufen…", svAt: "Strava aktualisiert um {x}.", svOn: "Mit Strava verbunden.", svOff: "Strava trennen", svAgain: "Deine Strava-Anmeldung ist abgelaufen. Bitte neu verbinden.", svLimit: "Strava bittet um etwas Geduld. Versuch es in 15 Minuten noch mal.", svDenied: "Strava verweigert den Zugriff. Prüfe dein Abo und deine Freigabe.", svFail: "Strava ist gerade nicht erreichbar. Ich versuche es später noch mal.", svNo: "Die Verbindung mit Strava hat nicht geklappt. Setze das Häkchen für den Zugriff auf deine Aktivitäten.", other: "Training",
  title: "Erobere dein Viertel.", empty: "Lauf eine Strecke, lade sie und das Land gehört dir.",
  tiles: "Feld|Felder", me: "Du", fr: "Franken", br: "Bretonen", power: "Kräfteverhältnis",
  load: "Aktivität laden", formats: "GPX oder FIT, auch von Strava, Garmin oder Apple. Alles bleibt auf deinem Gerät.", drop: "Loslassen zum Laden",
@@ -134,6 +141,7 @@ de: {
  reset: "Neu beginnen", resetAsk: "Dein ganzes Reich verschwindet. Das lässt sich nicht rückgängig machen.", yes: "Ja, mach das", full: "Speichern fehlgeschlagen: Der Browserspeicher ist voll oder blockiert.", nogl: "Dieser Browser kann die Karte nicht zeichnen. Aktiviere die Hardwarebeschleunigung (WebGL) oder nimm einen anderen Browser.", nomap: "Die Hintergrundkarte lädt noch nicht. Neuer Versuch läuft, spielen geht trotzdem.",
  locate: "Mein Reich zeigen",
  say: {
+  bulk: "{n} deiner Aktivitäten verarbeitet.",
   start: "Willkommen. Ich bin Claire, deine Mentorin. Ein Lauf und dir gehört dein erstes Stück Land.",
   raid: "{n} neues Feld, stark gelaufen.|{n} neue Felder, stark gelaufen.", loop: "Deine Runde brachte {n} extra.", foe: "Den {x} hast du {n} abgenommen.", fresh: "Kein neues Land, aber {n} Feld aufgefrischt.|Kein neues Land, aber {n} Felder aufgefrischt.",
   sail: "Handelsroute offen: {a} Gebiete verbunden, {n} Felder wieder frisch.", scout: "Schön erkundet. Du siehst wieder etwas weiter.", smith: "Gut geschmiedet. Du bekommst {n} Stein.|Gut geschmiedet. Du bekommst {n} Steine.", short: "Unter 5 Minuten gibt es noch keinen Stein. Aber es ist ein Anfang.",
